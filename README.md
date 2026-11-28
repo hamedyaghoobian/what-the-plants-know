@@ -71,6 +71,10 @@ are given a sense true to plants. Of the 178 given speech or reason, 113 are Par
 to 95 per cent of the time; plants in a garden are given a human soul 18 per cent of the time, wild
 ones 5.
 
+## Notes on method
+
+`notes/figures.py` computes every number and figure on the piece's [notes on method](https://hamedyaghoobian.com/readings-otherwise/what-the-plants-know/notes/) page from the data in this repository, and writes `notes/stats.json` and `notes/figs.json` (`python3 -I notes/figures.py`; standard library only). The re-run and Haiku comparisons read the dry-run cache in `data/cache/`, which is not committed; without them, those checks are skipped.
+
 ## Licences
 
 The eight texts are in the public domain (Parvin E'tesami died in 1941); the text and headings are

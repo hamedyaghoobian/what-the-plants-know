@@ -1,62 +1,63 @@
 # 60 judgements drawn at random (seed 2029) and read against their passages by hand.
-# id	verdict	note
-4019	agree	
-4069	agree	
-5677	arguable	a thorn pulled from a foot: plant life, or a thing
-112	agree	
-2075	agree	
-5486	agree	
-6442	agree	
-1377	wrong	the rose is the one loved, the lover given: emotion, the animal soul, not a thing
-3926	agree	
-3298	agree	
-1833	agree	
-6159	agree	
-3268	agree	
-1999	agree	
-671	agree	
-2528	agree	
-2473	agree	
-6118	agree	
-2917	agree	
-1732	agree	
-4452	arguable	leaves moving show the wind: an image, or the leaves themselves
-4072	agree	
-3620	agree	
-3836	agree	
-6338	agree	
-2999	agree	
-4371	agree	
-4835	agree	
-3435	agree	
-2906	agree	
-1269	agree	
-2885	agree	
-1714	agree	
-5050	agree	
-617	agree	
-633	agree	
-6611	agree	
-3335	agree	
-3404	agree	
-3408	agree	
-4795	agree	
-4137	agree	
-5258	agree	
-6095	agree	
-4917	agree	
-3923	agree	
-2509	agree	
-3606	agree	
-5528	agree	
-3724	agree	
-6171	agree	
-3309	agree	
-1476	agree	
-4963	agree	
-3317	arguable	the root of a tent's stake: perhaps not the plant at all
-4599	agree	
-2014	agree	
-1064	agree	
-6240	agree	
-4281	agree	
+# The verdicts are on the Claude Opus 5.5 labels. Where Opus gave the same figure, mode, faculties and spectrum as the earlier Sonnet 5.5 label, the earlier verdict is carried; the 18 where it differs were read again against their passages by Claude (Opus 5.5).
+# id	verdict	note	source
+4019	arguable	figure/spectrum: justice defined as watering trees, not thorns, reads as a maxim about people (figure) or as real trees watered (plant); figure "figure" with spectrum species-typical and mode garden is mixed. Either plant/garden/species-typical or figure/none/none	re-read
+4069	agree		carried
+5677	arguable	figure: pulling a thorn from a helpless person's foot is a literal good deed listed beside brushing dust from a hem, so it could be plant (a thorn as a thing, anthropectomy or species-typical); the idiom for relieving someone's trouble supports figure/none	re-read
+112	agree		carried
+2075	agree		carried
+5486	agree		re-read
+6442	agree		carried
+1377	agree		re-read
+3926	agree		carried
+3298	agree		carried
+1833	agree		carried
+6159	arguable	spectrum: the tulip grows where rain falls in a proverb about people (figure is defensible), but a figure usually takes spectrum none; figure "figure" with species-typical is mixed. Either plant/garden/species-typical or figure/none/none	re-read
+3268	agree		carried
+1999	agree		carried
+671	agree		carried
+2528	agree		carried
+2473	agree		carried
+6118	agree		re-read
+2917	agree		carried
+1732	agree		carried
+4452	agree		re-read
+4072	agree		carried
+3620	agree		carried
+3836	agree		carried
+6338	agree		carried
+2999	agree		carried
+4371	agree		re-read
+4835	agree		carried
+3435	agree		carried
+2906	agree		carried
+1269	agree		carried
+2885	agree		carried
+1714	agree		carried
+5050	agree		carried
+617	agree		re-read
+633	agree		carried
+6611	agree		re-read
+3335	agree		re-read
+3404	arguable	spectrum: labelled a figure (quince and apple seeds that look alike but differ, an image for bodies and souls) yet given species-typical, although no vegetal life is claimed; the matching next couplet (3408) is figure/none/none. Also species: the marked word is the seed (quince seed), not the quince	re-read
+3408	agree		re-read
+4795	agree		carried
+4137	agree		carried
+5258	agree		re-read
+6095	agree		carried
+4917	agree		re-read
+3923	agree		carried
+2509	agree		carried
+3606	agree		carried
+5528	agree		carried
+3724	agree		re-read
+6171	agree		carried
+3309	agree		carried
+1476	agree		re-read
+4963	agree		carried
+3317	agree		re-read
+4599	agree		carried
+2014	agree		carried
+1064	agree		carried
+6240	agree		carried
+4281	agree		carried

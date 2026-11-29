@@ -34,8 +34,8 @@ Behind it: Michael Marder, *Plant-Thinking* (2013); Wandersee and Schussler on "
 - `data/plants.tsv`: the plant words looked for, 113 forms, by hand, with homographs marked and an `exact` flag for words that must not lose an ending (نیست is not نی). A plant's part counts (leaf, thorn, grain, wood); a made product (wine, bread, rosewater) and a place (garden, meadow) do not.
 - `tools/mentions.py`: every plant word in the units into `data/mentions.jsonl` (6,628), with a stop list of whole words an ending would turn into a plant (نخست, گلیم, رزم, بخارا).
 - `data/scheme.md`: the instructions every judgement was made under.
-- `tools/annotate.py`: each mention with its passage and neighbours to the Claude API (Message Batches, structured output, the scheme cached), into `data/annotations.jsonl`. All 6,628 by Claude Sonnet 5.5 at medium effort, in one batch.
-- `data/corrections.json`: four judgements changed by hand, with the reason. `data/hand-check.tsv`: 60 drawn at random (seed 2029) and read against their passages: 56 agree, 1 wrong (corrected), 3 arguable.
+- `tools/annotate.py`: each mention with its passage and neighbours to the Claude API (Message Batches, structured output, the scheme cached), into `data/annotations.jsonl`. All 6,628 by Claude Opus 5.5 at medium effort, in two batches. An earlier reading of every mention by Claude Sonnet 5.5, under the same scheme, is kept in `data/annotations-sonnet.jsonl`; the two agree on whether a word is a plant in 97% of mentions, on plant, character or figure in 88%, and on the rung in 86%.
+- `data/corrections.json`: four judgements changed by hand, with the reason, made on the earlier Sonnet reading; Opus already agrees with three of them and with the fourth on everything but the mode. `data/hand-check.tsv`: 60 drawn at random (seed 2029) and read against their passages: 56 agree, none wrong, 4 arguable. Verdicts first made on the Sonnet labels are kept where Opus gave the same answer; the 18 where it differs were read again by Claude.
 - `tools/shape.py`, `tools/atlas.py`: the page's data and the atlas's. `tools/stats.py`: the numbers below.
 - `tools/naardoon.py`: 17 drawings from [NaarDoon](https://library.eranshahr.com)'s Plant category (`data/naardoon-catalogue.json`, 132 elements), chosen by eye, cut into silhouettes with `credits.json`.
 - `site/`: the piece and the atlas, in the site's faceplate; meant to be served from the website (`readings-otherwise/what-the-plants-know/`).
@@ -44,36 +44,36 @@ Behind it: Michael Marder, *Plant-Thinking* (2013); Wandersee and Schussler on "
 ln -s ../animals-persian-lit/.venv .venv     # or: uv venv .venv && uv pip install anthropic uharfbuzz fonttools brotli pillow
 python3 -I tools/corpus.py data/units.jsonl
 python3 -I tools/mentions.py data/units.jsonl data/mentions.jsonl
-.venv/bin/python tools/annotate.py dry 50 claude-sonnet-5-5
-.venv/bin/python tools/annotate.py submit claude-sonnet-5-5     # ANTHROPIC_API_KEY in .env
+.venv/bin/python tools/annotate.py dry 50 claude-opus-5-5
+.venv/bin/python tools/annotate.py submit claude-opus-5-5       # ANTHROPIC_API_KEY in .env
 .venv/bin/python tools/annotate.py collect <batch id>
 .venv/bin/python -I tools/shape.py && python3 -I tools/atlas.py && python3 -I tools/stats.py
 ```
 
 ## What it found
 
-Of 6,628 matches, 5,202 are plants; 2,887 of those (55%) are figures of speech.
+Of 6,628 matches, 5,267 are plants; 2,961 of those (56%) are figures of speech.
 
 | | plants | figures of speech | human soul | animal soul | a sense true to it | plant life only | a thing |
 |---|---|---|---|---|---|---|---|
-| Kalila wa Dimna | 207 | 50% | 1% | 1% | 0% | 52% | 46% |
-| Conference of the Birds | 130 | 49% | 2% | 10% | 0% | 19% | 70% |
-| Shahnameh | 1,489 | 60% | 3% | 1% | 0% | 48% | 48% |
-| Masnavi | 1,734 | 61% | 6% | 2% | 1% | 47% | 44% |
-| Marzban-nameh | 262 | 57% | 5% | 5% | 0% | 53% | 38% |
-| Parvin E'tesami, Divan | 933 | 36% | 19% | 4% | 0% | 57% | 19% |
-| Golestan | 169 | 49% | 5% | 1% | 0% | 54% | 40% |
-| Bustan | 278 | 68% | 0% | 0% | 2% | 40% | 57% |
+| Kalila wa Dimna | 212 | 53% | 2% | 1% | 1% | 57% | 39% |
+| Conference of the Birds | 135 | 50% | 4% | 7% | 0% | 29% | 59% |
+| Shahnameh | 1,527 | 60% | 4% | 1% | 0% | 48% | 47% |
+| Masnavi | 1,743 | 65% | 8% | 3% | 1% | 50% | 39% |
+| Marzban-nameh | 265 | 51% | 7% | 5% | 0% | 59% | 29% |
+| Parvin E'tesami, Divan | 942 | 34% | 19% | 5% | 1% | 58% | 17% |
+| Golestan | 167 | 51% | 5% | 1% | 0% | 57% | 37% |
+| Bustan | 276 | 71% | 1% | 0% | 1% | 41% | 57% |
 
-(The rung shares are of the plants that are not figures of speech.) Only 12 plants in eight books
-are given a sense true to plants. Of the 178 given speech or reason, 113 are Parvin's; the
-*Shahnameh*'s 16 are nearly all Alexander's talking tree. Plants eaten, used or given are things 92
-to 95 per cent of the time; plants in a garden are given a human soul 18 per cent of the time, wild
-ones 5.
+(The rung shares are of the plants that are not figures of speech.) Only 16 plants in eight books
+are given a sense true to plants, 8 of them Parvin's. Of the 210 given speech or reason, 115 are Parvin's;
+most of the *Shahnameh*'s 26 are Alexander's talking tree. Plants eaten, used or given are things 84
+to 92 per cent of the time; plants in a garden are given a human soul 17 per cent of the time, wild
+ones 10.
 
 ## Notes on method
 
-`notes/figures.py` computes every number and figure on the piece's [notes on method](https://hamedyaghoobian.com/readings-otherwise/what-the-plants-know/notes/) page from the data in this repository, and writes `notes/stats.json` and `notes/figs.json` (`python3 -I notes/figures.py`; standard library only). The re-run and Haiku comparisons read the dry-run cache in `data/cache/`, which is not committed; without them, those checks are skipped.
+`notes/figures.py` computes every number and figure on the piece's [notes on method](https://hamedyaghoobian.com/readings-otherwise/what-the-plants-know/notes/) page from the data in this repository, and writes `notes/stats.json` and `notes/figs.json` (`python3 -I notes/figures.py`; standard library only). The comparison of the two models reads `data/annotations-sonnet.jsonl`.
 
 ## Licences
 

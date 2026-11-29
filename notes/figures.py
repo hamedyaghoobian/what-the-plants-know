@@ -50,7 +50,7 @@ import re
 S['stop_words'] = len(re.search(r'STOP = set\("(.*?)"', open(P('tools/mentions.py')).read()).group(1).split())
 S['matches'] = len(mentions)
 S['labelled'] = len(raw)
-S['labelled_by_sonnet'] = sum(a.get('model') == 'claude-sonnet-5-5' for a in raw.values())
+S['labelled_by_opus'] = sum(a.get('model') == 'claude-opus-5-5' for a in raw.values())
 S['hand_corrections'] = len(corr)
 for b in BOOKS:
     S[f'matches_{b}'] = sum(m['book'] == b for m in mentions.values())
@@ -149,11 +149,12 @@ def agree(other, field):
     ids = [i for i in other if other[i]]
     g = rung_of if field == 'rung' else (lambda a: a[field])
     return sum(g(other[i]) == g(raw[i]) for i in ids), len(ids)
-for tag, path in (('sonnet_rerun', 'data/cache/dry-claude-sonnet-5-5.jsonl'), ('haiku_vs_sonnet', 'data/cache/dry-claude-haiku-5-5.jsonl')):
-    if os.path.exists(P(path)):
-        o = {d['id']: d['label'] for d in jl(P(path))}
-        for f in ('is_plant', 'figure', 'mode', 'rung'):
-            k, n = agree(o, f); S[f'dry_{tag}_{f}_agree'] = k; S[f'dry_{tag}_n'] = n
+# the earlier Claude Sonnet 5.5 reading of every match (data/annotations-sonnet.jsonl) against the Opus labels, before hand fixes
+son = {a['id']: a for a in jl(P('data/annotations-sonnet.jsonl'))}
+S['sonnet_n'] = len(son)
+for f in ('is_plant', 'figure', 'mode', 'rung'):
+    k, n = agree(son, f); S[f'sonnet_vs_opus_{f}_same'] = k; S[f'sonnet_vs_opus_{f}_agree_pct'] = round(100 * k / n, 1)
+S['hand_check_reread'] = sum(len(h) > 3 and h[3] == 're-read' for h in hand)
 
 # ---- figures ----
 def svg(w, h, body, label):
@@ -215,25 +216,85 @@ def relation():
                    f'<text x="{w - 6}" y="{y0 + 13}" text-anchor="end">{S["mode_" + m + "_thing_pct"]:.0f}%</text>')
     return svg(w, h, ''.join(out), 'Share of plants given a soul above the plant, by their relation to people, with the share treated as a thing')
 
-figs = dict(ladder=ladder(), books=books(), relation=relation())
+def band(x0, a0, a1, x1, b0, b1, op=".14"):
+    """A flow band from the span a0..a1 at x0 to b0..b1 at x1, as a filled bezier."""
+    m = (x0 + x1) / 2
+    return (f'<path d="M{x0:.1f},{a0:.1f} C{m:.1f},{a0:.1f} {m:.1f},{b0:.1f} {x1:.1f},{b0:.1f} L{x1:.1f},{b1:.1f} '
+            f'C{m:.1f},{b1:.1f} {m:.1f},{a1:.1f} {x0:.1f},{a1:.1f} Z" fill="currentColor" opacity="{op}"/>')
+
+def match_flow():
+    """flow graph: matches on homographs and on other forms, what the model kept as plants, and how many of those are figures"""
+    hk, hn = S['homograph_kept'], S['homograph_matches'] - S['homograph_kept']
+    ok, on = S['nonhomograph_matches'] - S['nonhomograph_dropped'], S['nonhomograph_dropped']
+    w, h, top, nw, gap = 640, 300, 24, 9, 22
+    k = (h - top - 10 - gap) / S['matches']
+    x1, x2, x3 = 150, 330, 480
+    out = [f'<text x="{x1 + nw}" y="12" text-anchor="end" class="f-soft">matches, by form</text>'
+           f'<text x="{x2 + nw / 2}" y="12" text-anchor="middle" class="f-soft">the model</text>'
+           f'<text x="{x3}" y="12" class="f-soft">plants</text>']
+    # column 1
+    yh, yo = top, top + S['homograph_matches'] * k + gap
+    for y, n, lab in ((yh, S['homograph_matches'], 'homographs'), (yo, S['nonhomograph_matches'], 'other forms')):
+        out.append(f'<rect x="{x1}" y="{y:.1f}" width="{nw}" height="{n * k:.1f}" class="f-mark"/>'
+                   f'<text x="{x1 - 6}" y="{y + n * k / 2:.1f}" text-anchor="end">{lab}</text>'
+                   f'<text x="{x1 - 6}" y="{y + n * k / 2 + 13:.1f}" text-anchor="end" class="f-soft">{n:,}</text>')
+    # column 2: plant on top, not a plant below
+    yp, yn = top, top + S['plants'] * k + gap
+    out.append(band(x1 + nw, yh, yh + hk * k, x2, yp, yp + hk * k))
+    out.append(band(x1 + nw, yo, yo + ok * k, x2, yp + hk * k, yp + (hk + ok) * k))
+    out.append(band(x1 + nw, yh + hk * k, yh + (hk + hn) * k, x2, yn, yn + hn * k, ".24"))
+    out.append(band(x1 + nw, yo + ok * k, yo + (ok + on) * k, x2, yn + hn * k, yn + (hn + on) * k, ".24"))
+    out.append(f'<rect x="{x2}" y="{yp:.1f}" width="{nw}" height="{S["plants"] * k:.1f}" class="f-mark"/>'
+               f'<rect x="{x2}" y="{yn:.1f}" width="{nw}" height="{S["not_plants"] * k:.1f}" class="f-mark"/>'
+               f'<text x="{x2 + nw + 6}" y="{yn + S["not_plants"] * k / 2:.1f}">not a plant</text>'
+               f'<text x="{x2 + nw + 6}" y="{yn + S["not_plants"] * k / 2 + 13:.1f}" class="f-soft">{S["not_plants"]:,}</text>'
+               f'<text x="{x2 + nw + 6}" y="{yp + 12:.1f}">a plant <tspan class="f-soft">{S["plants"]:,}</tspan></text>')
+    # column 3: figure of speech, then not a figure
+    yf, yr = top, top + S['figures'] * k + 12
+    out.append(band(x2 + nw, yp, yp + S['figures'] * k, x3, yf, yf + S['figures'] * k))
+    out.append(band(x2 + nw, yp + S['figures'] * k, yp + S['plants'] * k, x3, yr, yr + S['nonfigure'] * k))
+    for y, n, lab in ((yf, S['figures'], 'a figure of speech'), (yr, S['nonfigure'], 'not a figure')):
+        out.append(f'<rect x="{x3}" y="{y:.1f}" width="{nw}" height="{n * k:.1f}" class="f-mark"/>'
+                   f'<text x="{x3 + nw + 6}" y="{y + n * k / 2:.1f}">{lab}</text>'
+                   f'<text x="{x3 + nw + 6}" y="{y + n * k / 2 + 13:.1f}" class="f-soft">{n:,}</text>')
+    out.append(f'<text x="{x2 + nw + 6}" y="{yn + S["not_plants"] * k / 2 + 27:.1f}" class="f-soft" font-size="10">{hn:,} homographs · {on} other</text>')
+    return svg(w, h, ''.join(out), 'Flow of every match: homographs and other forms, what the model kept as plants, and how many of those are figures of speech')
+
+def check_bars():
+    """100% bars: the hand check of sixty, the earlier Sonnet reading against Opus, and the model's own doubt"""
+    rows = [('check of sixty', S['hand_check_n'], [('agree', S['hand_check_agree']), ('arguable', S['hand_check_arguable']), ('wrong', S['hand_check_wrong'])]),
+            *[(lab, S['sonnet_n'], [('same', S[f'sonnet_vs_opus_{f}_same']), ('differs', S['sonnet_n'] - S[f'sonnet_vs_opus_{f}_same'])])
+              for lab, f in (('Sonnet: a plant?', 'is_plant'), ('Sonnet: figure?', 'figure'), ('Sonnet: the rung', 'rung'))],
+            ('flagged unsure', S['plants'], [('not flagged', S['plants'] - S['unsure_shipped_rows']), ('unsure', S['unsure_shipped_rows'])]),
+            ('sense true to plants', S['rung_constructive_nonfigure'], [('not flagged', S['rung_constructive_nonfigure'] - S['constructive_unsure_nonfigure']), ('unsure', S['constructive_unsure_nonfigure'])])]
+    w, l, r, rh = 640, 150, 10, 44
+    h = 8 + rh * len(rows)
+    out = []
+    for i, (lab, tot, parts) in enumerate(rows):
+        y0 = 6 + i * rh
+        out.append(f'<text x="{l - 10}" y="{y0 + 12}" text-anchor="end">{lab}</text>'
+                   f'<text x="{l - 10}" y="{y0 + 25}" text-anchor="end" class="f-soft">of {tot:,}</text>')
+        x0 = l
+        for j, (pl, n) in enumerate(parts):
+            pw = (w - l - r) * n / tot
+            out.append(f'<rect x="{x0:.1f}" y="{y0}" width="{max(pw - 1, .8):.1f}" height="17" ' + ('class="f-mark"/>' if j else 'fill="currentColor" opacity=".12"/>'))
+            last = j == len(parts) - 1
+            if j == 0:
+                out.append(f'<text x="{x0 + 4:.1f}" y="{y0 + 30}" font-size="10">{pl} {n:,}</text>')
+            elif last:
+                out.append(f'<text x="{w - r:.1f}" y="{y0 + 30}" font-size="10" text-anchor="end">{pl} {n:,}</text>')
+            else:
+                out.append(f'<text x="{w - r - 70:.1f}" y="{y0 + 30}" font-size="10" text-anchor="end">{pl} {n:,}</text>')
+            x0 += pw
+    return svg(w, h, ''.join(out), 'The checks: sixty readings checked by hand, the model against itself and a smaller model on fifty, and the share it flagged as unsure')
+
+figs = dict(match_flow=match_flow(), check_bars=check_bars(), ladder=ladder(), books=books(), relation=relation())
 flat = {}
 for k, v in S.items():
     if isinstance(v, dict):
         for kk, vv in v.items(): flat[f'{k}_{kk}'] = vv
     else: flat[k] = v
 S = flat
-
-# derived keys used by the notes prose
-def _derive(S):
-    R = ('anthropectomy', 'species-typical', 'constructive', 'gratuitous', 'rational')
-    S['ladder_total'] = sum(S[f'rung_{r}_nonfigure'] for r in R)
-    S['parvin_human'] = S['human_rung_books_nonfigure_parvin']
-    S['parvin_human_pct_of_human'] = round(S['parvin_human'] / S['rung_rational_nonfigure'] * 100)
-    S['homograph_kept_pct'] = round(S['homograph_kept'] / S['homograph_matches'] * 100)
-    S['sonnet_rerun_rung_changed'] = S['dry_sonnet_rerun_n'] - S['dry_sonnet_rerun_rung_agree']
-    S['sources'] = 8
-
-_derive(S)
 json.dump(S, open(os.path.join(HERE, 'stats.json'), 'w'), ensure_ascii=False, indent=1)
 json.dump(figs, open(os.path.join(HERE, 'figs.json'), 'w'), ensure_ascii=False, indent=1)
 print(len(S), 'stats,', len(figs), 'figures')
